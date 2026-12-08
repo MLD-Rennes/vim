@@ -4,83 +4,80 @@ local create_cmd = vim.api.nvim_create_user_command
 local create_group = vim.api.nvim_create_augroup
 local exec_cmd = vim.api.nvim_exec_autocmds
 
-local new_file = create_group("new_file", {clear = true})
+local new_file = create_group("new_file", { clear = true })
 
-create_autocmd({"BufNewFile"}, {
-    group = new_file,
-    pattern = {'*.py'},
-    command = '0r /home/mathledantec/.config/nvim/templates/template.py',
-    desc = 'Opens a template when entering a new file.',
+local config_dir = vim.fn.stdpath("config")
+create_autocmd({ "BufNewFile" }, {
+	group = new_file,
+	pattern = { "*.py" },
+	command = "0r " .. vim.fn.fnameescape(vim.fs.joinpath(config_dir, "templates", "template.py")),
+	desc = "Opens a template when entering a new file.",
 })
-create_autocmd({"BufNewFile"}, {
-    group = new_file,
-    pattern = {'*.sh'},
-    command = '0r /home/mathledantec/.config/nvim/templates/template.sh',
-    desc = 'Opens a template when entering a new file.',
+create_autocmd({ "BufNewFile" }, {
+	group = new_file,
+	pattern = { "*.sh" },
+	command = "0r " .. vim.fn.fnameescape(vim.fs.joinpath(config_dir, "templates", "template.sh")),
+	desc = "Opens a template when entering a new file.",
 })
-
 
 -- https://github.com/nvim-lua/kickstart.nvim/tree/master
 local function run_build(name, cmd, cwd)
-  local result = vim.system(cmd, { cwd = cwd }):wait()
+	local result = vim.system(cmd, { cwd = cwd }):wait()
 
-  if result.code ~= 0 then
-    local stderr = result.stderr or ""
-    local stdout = result.stdout or ""
-    local output = stderr ~= "" and stderr or stdout
+	if result.code ~= 0 then
+		local stderr = result.stderr or ""
+		local stdout = result.stdout or ""
+		local output = stderr ~= "" and stderr or stdout
 
-    if output == "" then
-      output = "No output from build command."
-    end
+		if output == "" then
+			output = "No output from build command."
+		end
 
-    vim.notify(("Build failed for %s:\n%s"):format(name, output), vim.log.levels.ERROR)
-  end
+		vim.notify(("Build failed for %s:\n%s"):format(name, output), vim.log.levels.ERROR)
+	end
 end
 
 create_autocmd("PackChanged", {
-  callback = function(ev)
-    local name = ev.data.spec.name
-    local kind = ev.data.kind
+	callback = function(ev)
+		local name = ev.data.spec.name
+		local kind = ev.data.kind
 
-    if kind ~= "install" and kind ~= "update" then
-      return
-    end
+		if kind ~= "install" and kind ~= "update" then
+			return
+		end
 
-      return
-  end,
+		return
+	end,
 })
 
 create_autocmd("InsertEnter", {
-  once = true,
-  callback = function()
-    -- import nvim-autopairs
-    local autopairs = require("nvim-autopairs")
+	once = true,
+	callback = function()
+		-- import nvim-autopairs
+		local autopairs = require("nvim-autopairs")
 
-    -- configure autopairs
-    autopairs.setup({
-      check_ts = true, -- enable treesitter
-      disable_filetype = { "TelescopePrompt" },
-      ts_config = {
-        lua = { "string" }, -- don't add pairs in lua string treesitter nodes
-        javascript = { "template_string" }, -- don't add pairs in javscript template_string treesitter nodes
-        java = false, -- don't check treesitter on java
-      },
-    })
+		-- configure autopairs
+		autopairs.setup({
+			check_ts = true, -- enable treesitter
+			disable_filetype = { "TelescopePrompt" },
+			ts_config = {
+				lua = { "string" }, -- don't add pairs in lua string treesitter nodes
+				javascript = { "template_string" }, -- don't add pairs in javscript template_string treesitter nodes
+				java = false, -- don't check treesitter on java
+			},
+		})
 
-    -- import nvim-autopairs completion functionality
-    local cmp_autopairs = require("nvim-autopairs.completion.cmp")
+		-- import nvim-autopairs completion functionality
+		local cmp_autopairs = require("nvim-autopairs.completion.cmp")
 
-    -- import nvim-cmp plugin (completions plugin)
-    local cmp = require("cmp")
+		-- import nvim-cmp plugin (completions plugin)
+		local cmp = require("cmp")
 
-    -- make autopairs and completion work together
-    cmp.event:on("confirm_done", cmp_autopairs.on_confirm_done())
-  end,
+		-- make autopairs and completion work together
+		cmp.event:on("confirm_done", cmp_autopairs.on_confirm_done())
+	end,
 })
 
 create_cmd("ToggleInlayHints", function()
-  vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
+	vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
 end, { desc = "Toogle inlay hints in current buffer" })
-
-
-
